@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIMULATOR PEMBACAAN SKALA AVO METER ANALOG</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #263348;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0284c7;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0b1120 75%);
+      color: var(--text);
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    header {
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1 1 240px;
+      max-width: 100%;
+    }
+
+    .brand > div {
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill strong { color: var(--accent); }
+
+    /* Model Selector Strip */
+    .model-strip {
+      padding: 12px 24px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(150px, 1fr));
+      gap: 10px;
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .model-card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: left;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+
+    .model-card:hover {
+      border-color: #64748b;
+      transform: translateY(-1px);
+    }
+
+    .model-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.14), rgba(30, 41, 59, 0.95));
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .model-card .m-badge {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .model-card .m-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .model-card .m-desc {
+      font-size: 0.74rem;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 8px 24px 28px;
+      display: grid;
+      grid-template-columns: minmax(340px, 520px) 1fr;
+      gap: 24px;
+      align-items: start;
+      flex: 1;
+    }
+
+    /* Avometer Stage */
+    .meter-stage {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+    }
+
+    .meter-svg-wrap {
+      width: 100%;
+      max-width: 460px;
+      user-select: none;
+      touch-action: none;
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      cursor: grab;
+    }
+
+    .meter-svg-wrap:active {
+      cursor: grabbing;
+    }
+
+    .meter-svg-wrap.pan-mode {
+      cursor: grab;
+    }
+    .meter-svg-wrap.pan-mode:active {
+      cursor: grabbing;
+    }
+
+    .zoom-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    button.btn.active-mode {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .meter-svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.55));
+    }
+
+    .needle-hit-area {
+      cursor: grab;
+    }
+    .needle-hit-area:active {
+      cursor: grabbing;
+    }
+
+    .knob-group {
+      cursor: pointer;
+    }
+
+    .dial-hotspot {
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .dial-hotspot:hover {
+      fill: rgba(56, 189, 248, 0.22);
+    }
+
+    /* Fine Controls below meter */
+    .meter-controls {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .control-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button.btn {
+      background: #334155;
+      color: var(--text);
+      border: 1px solid #475569;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.btn:hover {
+      background: #475569;
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    button.btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    button.btn-warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+    }
+
+    input[type="range"].needle-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Right Panel: Measurement & Verification */
+    .quiz-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #e2e8f0;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .status-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .status-box .s-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-box .s-val {
+      margin-top: 4px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .answer-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 120px;
+      gap: 10px;
+    }
+
+    .input-row input,
+    .input-row select {
+      background: #0f172a;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-row input:focus,
+    .input-row select:focus {
+      border-color: var(--accent);
+    }
+
+    .feedback-box {
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .feedback-box.show { display: block; }
+
+    .feedback-box.ok {
+      background: var(--ok-bg);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+
+    .feedback-box.err {
+      background: var(--err-bg);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .feedback-box.info {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    .breakdown {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.2);
+      font-size: 0.85rem;
+      display: grid;
+      gap: 4px;
+    }
+
+    .guide-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.65;
+    }
+
+    .guide-list strong {
+      color: var(--text);
+    }
+
+    .scale-zoom-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      padding: 14px 24px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    @media (max-width: 1024px) {
+      .model-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .meter-stage {
+        max-width: 560px;
+        width: 100%;
+        margin: 0 auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header {
+        padding: 10px 14px;
+      }
+      .brand h1 {
+        font-size: 0.98rem;
+      }
+      .brand p {
+        font-size: 0.72rem;
+      }
+      .model-strip {
+        display: flex;
+        overflow-x: auto;
+        max-width: 100%;
+        width: 100%;
+        gap: 8px;
+        padding: 10px 12px;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+      }
+      .quiz-panel {
+        min-width: 0;
+        width: 100%;
+      }
+      .model-card {
+        min-width: 170px;
+        flex: 0 0 auto;
+        padding: 8px 10px;
+        scroll-snap-align: start;
+      }
+      .workspace {
+        padding: 6px 10px 24px;
+        gap: 14px;
+        min-width: 0;
+      }
+      .meter-stage {
+        padding: 8px;
+        border-radius: 14px;
+        min-width: 0;
+        width: 100%;
+      }
+      .meter-svg-wrap {
+        max-width: 100%;
+      }
+      .meter-controls {
+        padding: 10px;
+      }
+      button.btn {
+        min-height: 38px;
+        padding: 7px 10px;
+        font-size: 0.78rem;
+      }
+      .card {
+        padding: 14px;
+      }
+      .input-row {
+        grid-template-columns: 1fr 96px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">AVO</div>
+      <div>
+        <h1>SIMULATOR PEMBACAAN SKALA AVO METER ANALOG</h1>
+        <p>SMKN 1 Beji - TITL 2026</p>
+      </div>
+    </div>
+    <div class="stats-bar">
+      <div class="stat-pill">Benar: <strong id="scoreOk">0</strong></div>
+      <div class="stat-pill">Salah: <strong id="scoreErr">0</strong></div>
+      <div class="stat-pill">Streak: <strong id="scoreStreak">0</strong></div>
+    </div>
+  </header>
+
+  <!-- 5 Avometer Model Cards -->
+  <section class="model-strip" id="modelStrip"></section>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left: Interactive Realistic Avometer -->
+    <section class="meter-stage">
+      <div class="meter-svg-wrap" id="meterWrap">
+        <span class="zoom-badge" id="zoomBadge">1.0×</span>
+        <svg id="meterSvg" viewBox="0 0 460 600" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+
+      <div class="meter-controls">
+        <div class="control-row">
+          <span class="control-label">Zoom &amp; Geser Tampilan Avometer:</span>
+          <div class="btn-group">
+            <button class="btn" id="btnZoomIn" title="Perbesar (Scroll Atas)">🔍+</button>
+            <button class="btn" id="btnZoomOut" title="Perkecil (Scroll Bawah)">🔍−</button>
+            <button class="btn" id="btnZoomScale" title="Fokus ke Area Skala">🎯 Fokus Skala</button>
+            <button class="btn" id="btnZoomReset" title="Reset ke Ukuran Normal">↺ Reset</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <div class="btn-group">
+            <button class="btn active-mode" id="btnModeNeedle" title="Seret di layar untuk menggerakkan jarum">📍 Mode Jarum</button>
+            <button class="btn" id="btnModePan" title="Seret di layar untuk menggeser tampilan">✋ Mode Geser</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn" id="btnPanLeft" title="Geser Kiri">◀</button>
+            <button class="btn" id="btnPanUp" title="Geser Atas">▲</button>
+            <button class="btn" id="btnPanDown" title="Geser Bawah">▼</button>
+            <button class="btn" id="btnPanRight" title="Geser Kanan">▶</button>
+          </div>
+        </div>
+
+        <div class="control-row" style="margin-top:2px;">
+          <span class="control-label">Putar Selektor Batas Ukur:</span>
+          <div class="btn-group">
+            <button class="btn" id="btnPrevRange" title="Putar Selektor ke Kiri">↺ Putar Kiri</button>
+            <button class="btn" id="btnNextRange" title="Putar Selektor ke Kanan">Putar Kanan ↻</button>
+          </div>
+        </div>
+
+        <div class="control-row" style="margin-top:2px;">
+          <span class="control-label">Geser Jarum Penunjuk (atau seret langsung di layar skala):</span>
+          <span class="control-label" id="needlePctLabel" style="color:var(--accent)">50.0%</span>
+        </div>
+        <input type="range" class="needle-slider" id="needleSlider" min="0" max="1000" value="500" />
+
+        <div class="control-row">
+          <span class="control-label" style="font-size:0.74rem;">Tip: Di HP, cubit 2 jari untuk zoom &amp; geser 2 jari untuk menggeser gambar. Di PC, scroll untuk zoom &amp; drag bodi bawah untuk menggeser.</span>
+          <button class="btn btn-warn" id="btnRandom">🎲 Acak Soal Latihan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Verification & Guide -->
+    <section class="quiz-panel">
+      <div class="card">
+        <h2>📌 Posisi Selektor &amp; Status Pengukuran</h2>
+        <div class="status-grid">
+          <div class="status-box">
+            <div class="s-label">Tipe Avometer</div>
+            <div class="s-val" id="infoModel">-</div>
+          </div>
+          <div class="status-box">
+            <div class="s-label">Mode Pengukuran</div>
+            <div class="s-val" id="infoMode">-</div>
+          </div>
+          <div class="status-box">
+            <div class="s-label">Batas Ukur / Pengali</div>
+            <div class="s-val" id="infoRange">-</div>
+          </div>
+          <div class="status-box">
+            <div class="s-label">Skala Acuan</div>
+            <div class="s-val" id="infoScaleGuide">-</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🧮 Masukkan Hasil Perhitungan Anda</h2>
+        <p style="margin:0 0 12px; font-size:0.86rem; color:var(--muted);">
+          Baca posisi jarum pada skala yang sesuai dengan selektor di atas, hitung nilainya, lalu masukkan jawaban Anda. Hasil perhitungan simulator disembunyikan sampai jawaban Anda benar.
+        </p>
+
+        <form class="answer-form" id="answerForm">
+          <div class="input-row">
+            <input
+              type="text"
+              id="userAnswer"
+              placeholder="Contoh: 12.5 atau 200"
+              autocomplete="off"
+              inputmode="decimal"
+            />
+            <select id="userUnit">
+              <option value="V">V</option>
+              <option value="mV">mV</option>
+              <option value="A">A</option>
+              <option value="mA">mA</option>
+              <option value="uA">µA</option>
+              <option value="ohm">Ω</option>
+              <option value="kohm">kΩ</option>
+              <option value="Mohm">MΩ</option>
+              <option value="uF">µF</option>
+            </select>
+          </div>
+
+          <div class="btn-group">
+            <button type="submit" class="btn btn-primary" id="btnCheck" style="flex:1; justify-content:center; padding:10px 16px; font-size:0.92rem;">
+              ✓ Cocokkan Jawaban
+            </button>
+            <button type="button" class="btn" id="btnHint">💡 Petunjuk</button>
+          </div>
+        </form>
+
+        <div class="feedback-box" id="feedbackBox" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>📖 Cara Membaca Skala Avometer Analog</h2>
+        <ul class="guide-list">
+          <li><strong>Tegangan DC/AC (DCV / ACV) &amp; Arus (DCA / DCmA):</strong> Gunakan skala linear <code>V·A</code> (0–10, 0–50, 0–250 atau pada SP-18D: 0–12, 0–60, 0–300). Rumus: <code>Hasil = (Angka Jarum / Skala Maks) × Batas Ukur</code>.</li>
+          <li><strong>Hambatan (Ω):</strong> Gunakan skala paling atas (terbalik dari kiri <code>∞</code> ke kanan <code>0</code>, non-linear dengan titik tengah <code>20</code>). Rumus: <code>Hasil = Angka Jarum × Faktor Pengali (×1, ×10, ×100, ×1k, ×10k, ×100k)</code>.</li>
+          <li><strong>Posisi OFF / Buzzer:</strong> Tidak ada perhitungan nilai ukur saat selektor berada di posisi <code>OFF</code>.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    SMKN 1 Beji - TITL 2026
+  </footer>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL: 5 REALISTIC AVOMETERS (MATCHING THE 5 ATTACHED IMAGES)
+    // =========================================================================
+    const MODELS = [
+      {
+        id: 'sp15d',
+        name: 'Sunwa SP-15D',
+        brand: 'sunwa',
+        subtitle: '4000Ω/V DC/AC · Kompak Hitam-Biru-Merah',
+        sensitivity: '4000Ω/V DC·AC',
+        theme: {
+          body: '#1c1f24',
+          bodyEdge: '#0e1013',
+          bezel: '#252930',
+          faceBg: '#f4f6f4',
+          brandColor: '#ffffff',
+          brandBg: '#1b1e23',
+          ohmColor: '#1f2937',
+          vaColor: '#1e293b',
+          acColor: '#dc2626',
+          mirrorColor: '#e9c79b',
+          dialBg: '#14171c',
+          knobBg: '#101216',
+          knobPointer: '#facc15',
+          hasProbeTray: false,
+          curvedTop: false,
+          vaMaxes: [250, 50, 10],
+          acLowRange: 10,
+          ohmCenter: 20,
+          ohmLabels: [
+            { v: Infinity, t: '∞' }, { v: 1000, t: '1M' }, { v: 500, t: '500k' },
+            { v: 100, t: '100k' }, { v: 50, t: '50' }, { v: 40, t: '40' },
+            { v: 20, t: '20' }, { v: 10, t: '10' }, { v: 5, t: '5' },
+            { v: 2, t: '2' }, { v: 1, t: '1' }, { v: 0, t: '0' }
+          ],
+          ohmTopHint: '1M 500k 100k 50k  20k  10k  5k  1k  (×1k)',
+          jacks: 'side-right',
+          zeroAdjPos: { x: 402, y: 365 },
+          badges: ['DROP SHOCK PROOF']
+        },
+        // Clockwise from 12 o'clock (-90 deg in SVG, 0 deg = top for knob)
+        ranges: [
+          { label: 'OFF', mode: 'OFF', max: 0, unit: 'V', color: '#e2e8f0', scale: 'NONE' },
+          { label: '1000', mode: 'ACV', max: 1000, unit: 'V', color: '#f43f5e', scale: 'VA10' },
+          { label: '500', mode: 'ACV', max: 500, unit: 'V', color: '#f43f5e', scale: 'VA50' },
+          { label: '250', mode: 'ACV', max: 250, unit: 'V', color: '#f43f5e', scale: 'VA250' },
+          { label: '50', mode: 'ACV', max: 50, unit: 'V', color: '#f43f5e', scale: 'VA50' },
+          { label: '10', mode: 'ACV', max: 10, unit: 'V', color: '#f43f5e', scale: 'AC10' },
+          { label: 'KΩ', mode: 'OHM', mult: 1000, unit: 'ohm', color: '#38bdf8', scale: 'OHM' },
+          { label: '×10', mode: 'OHM', mult: 10, unit: 'ohm', color: '#38bdf8', scale: 'OHM' },
+          { label: '×1', mode: 'OHM', mult: 1, unit: 'ohm', color: '#38bdf8', scale: 'OHM' },
+          { label: '500', mode: 'DCA', max: 500, unit: 'mA', color: '#f43f5e', scale: 'VA50' },
+          { label: '25', mode: 'DCA', max: 25, unit: 'mA', color: '#f43f5e', scale: 'VA250' },
+          { label: '0.25', mode: 'DCV', max: 0.25, unit: 'V', color: '#38bdf8', scale: 'VA250' },
+          { label: '10', mode: 'DCV', max: 10, unit: 'V', color: '#38bdf8', scale: 'VA10' },
+          { label: '50', mode: 'DCV', max: 50, unit: 'V', color: '#38bdf8', scale: 'VA50' },
+          { label: '250', mode: 'DCV', max: 250, unit: 'V', color: '#38bdf8', scale: 'VA250' },
+          { label: '500', mode: 'DCV', max: 500, unit: 'V', color: '#38bdf8', scale: 'VA50' },
+          { label: '1000', mode: 'DCV', max: 1000, unit: 'V', color: '#38bdf8', scale: 'VA10' }
+        ],
+        startAngleDeg: 0, // top
+        defaultIndex: 13 // DCV 50V
+      },
+
+      {
+        id: 'yx360trf',
+        name: 'Sanwa YX360TRF',
+        brand: 'sanwa',
+        subtitle: '20kΩ/V DC · NULL Meter & Probe Tray',
+        sensitivity: '20kΩ/V DC · 9kΩ/V AC',
+        theme: {
+          body: '#32363c',
+          bodyEdge: '#1c1f24',
+          bezel: '#25282d',
+          faceBg: '#f9fafb',
+          brandColor: '#dc2626',
+          brandBg: 'transparent',
+          ohmColor: '#1e293b',
+          vaColor: '#1e293b',
+          acColor: '#dc2626',
+          mirrorColor: '#d1d5db',
+          dialBg: '#272a30',
+          knobBg: '#1c1e22',
+          knobPointer: '#e5e7eb',
+          hasProbeTray: true,
+          curvedTop: false,
+          vaMaxes: [250, 50, 10],
+          acLowRange: 10,
+          ohmCenter: 20,
+          ohmLabels: [
+            { v: Infinity, t: '∞' }, { v: 2000, t: '2k' }, { v: 1000, t: '1k' },
+            { v: 500, t: '500' }, { v: 200, t: '200' }, { v: 100, t: '100' },
+            { v: 50, t: '50' }, { v: 30, t: '30' }, { v: 20, t: '20' },
+            { v: 10, t: '10' }, { v: 5, t: '5' }, { v: 2, t: '2' }, { v: 1, t: '1' }, { v: 0, t: '0' }
+          ],
+          jacks: 'tray',
+          zeroAdjPos: { x: 295, y: 345 },
+          badges: ['DROP PROOF', 'NULL METER', 'FUSE & DIODE']
+        },
+        // Clockwise starting from OFF (~105 deg = 3:30 o'clock)
+        ranges: [
+          { label: 'OFF', mode: 'OFF', max: 0, unit: 'V', color: '#f8fafc', scale: 'NONE' },
+          { label: '×1k', mode: 'OHM', mult: 1000, unit: 'ohm', color: '#facc15', scale: 'OHM' },
+          { label: '×100', mode: 'OHM', mult: 100, unit: 'ohm', color: '#facc15', scale: 'OHM' },
+          { label: '×10', mode: 'OHM', mult: 10, unit: 'ohm', color: '#facc15', scale: 'OHM' },
+          { label: '×1', mode: 'OHM', mult: 1, unit: 'ohm', color: '#facc15', scale: 'OHM' },
+          { label: '0.25', mode: 'DCA', max: 0.25, unit: 'A', color: '#e2e8f0', scale: 'VA250' },
+          { label: '25m', mode: 'DCA', max: 25, unit: 'mA', color: '#e2e8f0', scale: 'VA250' },
+          { label: '2.5m', mode: 'DCA', max: 2.5, unit: 'mA', color: '#e2e8f0', scale: 'VA250' },
+          { label: '50µ', mode: 'DCA', max: 50, unit: 'uA', color: '#e2e8f0', scale: 'VA50' },
+          { label: '0.1', mode: 'DCV', max: 0.1, unit: 'V', color: '#e2e8f0', scale: 'VA10' },
+          { label: '0.25', mode: 'DCV', max: 0.25, unit: 'V', color: '#e2e8f0', scale: 'VA250' },
+          { label: '2.5', mode: 'DCV', max: 2.5, unit: 'V', color: '#e2e8f0', scale: 'VA250' },
+          { label: '10', mode: 'DCV', max: 10, unit: 'V', color: '#e2e8f0', scale: 'VA10' },
+          { label: '50', mode: 'DCV', max: 50, unit: 'V', color: '#e2e8f0', scale: 'VA50' },
+          { label: '250', mode: 'DCV', max: 250, unit: 'V', color: '#e2e8f0', scale: 'VA250' },
+          { label: '1000', mode: 'DCV', max: 1000, unit: 'V', color: '#e2e8f0', scale: 'VA10' },
+          { label: '±25', mode: 'NULL', max: 25, unit: 'V', color: '#fbbf24', scale: 'NULL25' },
+          { label: '±5', mode: 'NULL', max: 5, unit: 'V', color: '#fbbf24', scale: 'NULL5' },
+          { label: '750', mode: 'ACV', max: 750, unit: 'V', color: '#ef4444', scale: 'VA250' },
+          { label: '250', mode: 'ACV', max: 250, unit: 'V', color: '#ef4444', scale: 'VA250' },
+          { label: '50', mode: 'ACV', max: 50, unit: 'V', color: '#ef4444', scale: 'VA50' },
+          { label: '10', mode: 'ACV', max: 10, unit: 'V', color: '#ef4444', scale: 'AC10' }
+        ],
+        startAngleDeg: 106,
+        defaultIndex: 13 // DCV 50V
+      },
+
+      {
+        id: 'sp18d',
+        name: 'Sanwa SP-18D',
+        brand: 'sanwa',
+        subtitle: 'Taut-Band · Skala 300/60/12 · Probe Tray',
+        sensitivity: '20kΩ/V DC · 9kΩ/V AC',
+        theme: {
+          body: '#25292e',
+          bodyEdge: '#111417',
+          bezel: '#1b1e22',
+          faceBg: '#f8fafc',
+          brandColor: '#dc2626',
+          brandBg: 'transparent',
+          ohmColor: '#2563eb',
+          vaColor: '#1e293b',
+          acColor: '#dc2626',
+          mirrorColor: '#cbd5e1',
+          dialBg: '#1e2227',
+          knobBg: '#16191d',
+          knobPointer: '#f8fafc',
+          hasProbeTray: true,
+          curvedTop: false,
+          vaMaxes: [300, 60, 12],
+          acLowRange: 12,
+          ohmCenter: 20,
+          ohmLabels: [
+            { v: Infinity, t: '∞' }, { v: 2000, t: '2k' }, { v: 1000, t: '1k' },
+            { v: 500, t: '500' }, { v: 200, t: '200' }, { v: 100, t: '100' },
+            { v: 50, t: '50' }, { v: 30, t: '30' }, { v: 20, t: '20' },
+            { v: 10, t: '10' }, { v: 5, t: '5' }, { v: 2, t: '2' }, { v: 1, t: '1' }, { v: 0, t: '0' }
+          ],
+          jacks: 'tray',
+          zeroAdjPos: { x: 295, y: 345 },
+          badges: ['DROP SHOCK PROOF', 'TAUT BAND METER']
+        },
+        ranges: [
+          { label: 'OFF', mode: 'OFF', max: 0, unit: 'V', color: '#f8fafc', scale: 'NONE' },
+          { label: '×100k', mode: 'OHM', mult: 100000, unit: 'ohm', color: '#60a5fa', scale: 'OHM' },
+          { label: '×1k', mode: 'OHM', mult: 1000, unit: 'ohm', color: '#60a5fa', scale: 'OHM' },
+          { label: '×10', mode: 'OHM', mult: 10, unit: 'ohm', color: '#60a5fa', scale: 'OHM' },
+          { label: '×1', mode: 'OHM', mult: 1, unit: 'ohm', color: '#60a5fa', scale: 'OHM' },
+          { label: '0.3', mode: 'DCA', max: 0.3, unit: 'A', color: '#4ade80', scale: 'VA300' },
+          { label: '30m', mode: 'DCA', max: 30, unit: 'mA', color: '#4ade80', scale: 'VA300' },
+          { label: '60µ', mode: 'DCA', max: 60, unit: 'uA', color: '#4ade80', scale: 'VA60' },
+          { label: '0.3', mode: 'DCV', max: 0.3, unit: 'V', color: '#f8fafc', scale: 'VA300' },
+          { label: '3', mode: 'DCV', max: 3, unit: 'V', color: '#f8fafc', scale: 'VA300' },
+          { label: '12', mode: 'DCV', max: 12, unit: 'V', color: '#f8fafc', scale: 'VA12' },
+          { label: '30', mode: 'DCV', max: 30, unit: 'V', color: '#f8fafc', scale: 'VA300' },
+          { label: '120', mode: 'DCV', max: 120, unit: 'V', color: '#f8fafc', scale: 'VA12' },
+          { label: '600', mode: 'DCV', max: 600, unit: 'V', color: '#f8fafc', scale: 'VA60' },
+          { label: '600', mode: 'ACV', max: 600, unit: 'V', color: '#ef4444', scale: 'VA60' },
+          { label: '300', mode: 'ACV', max: 300, unit: 'V', color: '#ef4444', scale: 'VA300' },
+          { label: '120', mode: 'ACV', max: 120, unit: 'V', color: '#ef4444', scale: 'VA12' },
+          { label: '30', mode: 'ACV', max: 30, unit: 'V', color: '#ef4444', scale: 'VA300' },
+          { label: '12', mode: 'ACV', max: 12, unit: 'V', color: '#ef4444', scale: 'AC12' }
+        ],
+        startAngleDeg: 95,
+        defaultIndex: 11 // DCV 30V
+      },
+
+      {
+        id: 'sp20',
+        name: 'Sanwa SP20',
+        brand: 'sanwa',
+        subtitle: '20kΩ/V DC · Top Melengkung & Jack Kanan',
+        sensitivity: '20kΩ/V DC · 9kΩ/V AC',
+        theme: {
+          body: '#2a2e33',
+          bodyEdge: '#14171a',
+          bezel: '#1e2226',
+          faceBg: '#f6f7f5',
+          brandColor: '#dc2626',
+          brandBg: 'transparent',
+          ohmColor: '#1e293b',
+          vaColor: '#1e293b',
+          acColor: '#dc2626',
+          mirrorColor: '#d1d5db',
+          dialBg: '#23272c',
+          knobBg: '#17191d',
+          knobPointer: '#e2e8f0',
+          hasProbeTray: false,
+          curvedTop: true,
+          vaMaxes: [250, 50, 10],
+          acLowRange: 10,
+          ohmCenter: 20,
+          ohmLabels: [
+            { v: Infinity, t: '∞' }, { v: 2000, t: '2k' }, { v: 1000, t: '1k' },
+            { v: 500, t: '500' }, { v: 200, t: '200' }, { v: 100, t: '100' },
+            { v: 50, t: '50' }, { v: 30, t: '30' }, { v: 20, t: '20' },
+            { v: 10, t: '10' }, { v: 5, t: '5' }, { v: 2, t: '2' }, { v: 1, t: '1' }, { v: 0, t: '0' }
+          ],
+          jacks: 'side-right',
+          zeroAdjPos: { x: 400, y: 345 },
+          badges: ['FUSE & DIODE', 'DROP SHOCK PROOF']
+        },
+        ranges: [
+          { label: 'OFF', mode: 'OFF', max: 0, unit: 'V', color: '#f8fafc', scale: 'NONE' },
+          { label: '×1k', mode: 'OHM', mult: 1000, unit: 'ohm', color: '#e2e8f0', scale: 'OHM' },
+          { label: '×100', mode: 'OHM', mult: 100, unit: 'ohm', color: '#e2e8f0', scale: 'OHM' },
+          { label: '×10', mode: 'OHM', mult: 10, unit: 'ohm', color: '#e2e8f0', scale: 'OHM' },
+          { label: '×1', mode: 'OHM', mult: 1, unit: 'ohm', color: '#e2e8f0', scale: 'OHM' },
+          { label: '0.25', mode: 'DCA', max: 0.25, unit: 'A', color: '#e2e8f0', scale: 'VA250' },
+          { label: '25m', mode: 'DCA', max: 25, unit: 'mA', color: '#e2e8f0', scale: 'VA250' },
+          { label: '2.5m', mode: 'DCA', max: 2.5, unit: 'mA', color: '#e2e8f0', scale: 'VA250' },
+          { label: '50µ', mode: 'DCA', max: 50, unit: 'uA', color: '#e2e8f0', scale: 'VA50' },
+          { label: '0.25', mode: 'DCV', max: 0.25, unit: 'V', color: '#e2e8f0', scale: 'VA250' },
+          { label: '2.5', mode: 'DCV', max: 2.5, unit: 'V', color: '#e2e8f0', scale: 'VA250' },
+          { label: '5', mode: 'DCV', max: 5, unit: 'V', color: '#e2e8f0', scale: 'VA50' },
+          { label: '10', mode: 'DCV', max: 10, unit: 'V', color: '#e2e8f0', scale: 'VA10' },
+          { label: '50', mode: 'DCV', max: 50, unit: 'V', color: '#e2e8f0', scale: 'VA50' },
+          { label: '100', mode: 'DCV', max: 100, unit: 'V', color: '#e2e8f0', scale: 'VA10' },
+          { label: '500', mode: 'DCV', max: 500, unit: 'V', color: '#e2e8f0', scale: 'VA50' },
+          { label: '500', mode: 'ACV', max: 500, unit: 'V', color: '#e2e8f0', scale: 'VA50' },
+          { label: '250', mode: 'ACV', max: 250, unit: 'V', color: '#e2e8f0', scale: 'VA250' },
+          { label: '50', mode: 'ACV', max: 50, unit: 'V', color: '#e2e8f0', scale: 'VA50' },
+          { label: '10', mode: 'ACV', max: 10, unit: 'V', color: '#e2e8f0', scale: 'AC10' }
+        ],
+        startAngleDeg: 90,
+        defaultIndex: 13 // DCV 50V
+      },
+
+      {
+        id: 'yx360trelb',
+        name: 'Samwa YX-360TR E-L-B',
+        brand: 'samwa',
+        subtitle: 'Cincin Putih-Hitam · Continuity LED & Buzzer',
+        sensitivity: '20kΩ/V DC · 9kΩ/V AC',
+        theme: {
+          body: '#17191c',
+          bodyEdge: '#090a0c',
+          bezel: '#22262b',
+          faceBg: '#f8fafc',
+          brandColor: '#dc2626',
+          brandBg: 'transparent',
+          ohmColor: '#1e293b',
+          vaColor: '#1e293b',
+          acColor: '#dc2626',
+          mirrorColor: '#e2e8f0',
+          dialBg: '#121417',
+          knobBg: '#1c1f24',
+          knobPointer: '#ffffff',
+          hasProbeTray: false,
+          curvedTop: false,
+          dashedRing: true,
+          vaMaxes: [250, 50, 10],
+          acLowRange: 10,
+          ohmCenter: 20,
+          ohmLabels: [
+            { v: Infinity, t: '∞' }, { v: 2000, t: '2k' }, { v: 1000, t: '1k' },
+            { v: 500, t: '500' }, { v: 200, t: '200' }, { v: 100, t: '100' },
+            { v: 50, t: '50' }, { v: 30, t: '30' }, { v: 20, t: '20' },
+            { v: 10, t: '10' }, { v: 5, t: '5' }, { v: 2, t: '2' }, { v: 1, t: '1' }, { v: 0, t: '0' }
+          ],
+          jacks: 'bottom-corners',
+          zeroAdjPos: { x: 400, y: 345 },
+          badges: ['CONTINUITY LED']
+        },
+        ranges: [
+          { label: 'OFF', mode: 'OFF', max: 0, unit: 'V', color: '#f8fafc', scale: 'NONE' },
+          { label: '1000', mode: 'ACV', max: 1000, unit: 'V', color: '#ef4444', scale: 'VA10' },
+          { label: '250', mode: 'ACV', max: 250, unit: 'V', color: '#ef4444', scale: 'VA250' },
+          { label: '50', mode: 'ACV', max: 50, unit: 'V', color: '#ef4444', scale: 'VA50' },
+          { label: '10', mode: 'ACV', max: 10, unit: 'V', color: '#ef4444', scale: 'AC10' },
+          { label: '×10k', mode: 'OHM', mult: 10000, unit: 'ohm', color: '#f8fafc', scale: 'OHM' },
+          { label: '×1k', mode: 'OHM', mult: 1000, unit: 'ohm', color: '#f8fafc', scale: 'OHM' },
+          { label: '×100', mode: 'OHM', mult: 100, unit: 'ohm', color: '#f8fafc', scale: 'OHM' },
+          { label: '×10', mode: 'OHM', mult: 10, unit: 'ohm', color: '#f8fafc', scale: 'OHM' },
+          { label: '×1', mode: 'OHM', mult: 1, unit: 'ohm', color: '#f8fafc', scale: 'OHM' },
+          { label: '0.25A', mode: 'DCA', max: 0.25, unit: 'A', color: '#f8fafc', scale: 'VA250' },
+          { label: '25', mode: 'DCA', max: 25, unit: 'mA', color: '#f8fafc', scale: 'VA250' },
+          { label: '2.5', mode: 'DCA', max: 2.5, unit: 'mA', color: '#f8fafc', scale: 'VA250' },
+          { label: '100µ', mode: 'DCA', max: 100, unit: 'uA', color: '#f8fafc', scale: 'VA10' },
+          { label: '0.25', mode: 'DCV', max: 0.25, unit: 'V', color: '#f8fafc', scale: 'VA250' },
+          { label: '0.5', mode: 'DCV', max: 0.5, unit: 'V', color: '#f8fafc', scale: 'VA50' },
+          { label: '2.5', mode: 'DCV', max: 2.5, unit: 'V', color: '#f8fafc', scale: 'VA250' },
+          { label: '10', mode: 'DCV', max: 10, unit: 'V', color: '#f8fafc', scale: 'VA10' },
+          { label: '50', mode: 'DCV', max: 50, unit: 'V', color: '#f8fafc', scale: 'VA50' },
+          { label: '250', mode: 'DCV', max: 250, unit: 'V', color: '#f8fafc', scale: 'VA250' },
+          { label: '1000', mode: 'DCV', max: 1000, unit: 'V', color: '#f8fafc', scale: 'VA10' }
+        ],
+        startAngleDeg: 0,
+        defaultIndex: 18 // DCV 50V
+      }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let currentModelIndex = 0;
+    let currentRangeIndex = MODELS[0].defaultIndex;
+    let needleFraction = 0.5; // 0.0 (left) to 1.0 (right)
+    let scoreOk = 0;
+    let scoreErr = 0;
+    let scoreStreak = 0;
+
+    // SVG ViewBox Zoom & Pan state (base = 460 x 600)
+    const BASE_W = 460;
+    const BASE_H = 600;
+    let viewZoom = 1.0;   // 1.0x to 4.0x
+    let viewPanX = 0;     // center offset in SVG units
+    let viewPanY = 0;
+    let interactionMode = 'needle'; // 'needle' | 'pan'
+
+    // Arc geometry for meter needle & scales
+    // Pivot inside meter face
+    function getMeterGeom(model) {
+      const hasTray = model.theme.hasProbeTray;
+      const winX = 44;
+      const winW = hasTray ? 294 : 372;
+      const cx = winX + winW / 2; // Exact horizontal center of meter window (191 for tray, 230 for full)
+      const cy = 274;
+      const rPivot = 16;
+      const minDeg = -45; // 0 deg = straight up (12 o'clock)
+      const maxDeg = 45;
+      const needleLen = hasTray ? 178 : 202;
+      const dialCx = hasTray ? cx : 196;
+      const dialCy = 446;
+      const dialR = hasTray ? 96 : 106;
+      return { cx, cy, rPivot, minDeg, maxDeg, needleLen, dialCx, dialCy, dialR, hasTray, winX, winW };
+    }
+
+    // =========================================================================
+    // PHYSICS & MEASUREMENT CALCULATION
+    // =========================================================================
+    function computeMeasurement(model, rangeObj, f) {
+      if (rangeObj.mode === 'OFF') {
+        return { valid: false, mode: 'OFF' };
+      }
+
+      if (rangeObj.mode === 'OHM') {
+        const Rc = model.theme.ohmCenter; // 20
+        const clampedF = Math.max(0.002, Math.min(0.9995, f));
+        const scaleReading = Rc * (1 - clampedF) / clampedF;
+        const measured = scaleReading * rangeObj.mult;
+        return {
+          valid: true,
+          mode: 'OHM',
+          scaleName: 'Skala Ω (paling atas, kanan → kiri)',
+          scaleMax: null,
+          scaleReading,
+          multiplier: rangeObj.mult,
+          rawValue: measured,
+          naturalUnit: 'ohm',
+          siValue: measured // Ohms
+        };
+      }
+
+      if (rangeObj.mode === 'NULL') {
+        // Center-zero scale: f=0.5 -> 0, f=1 -> +max, f=0 -> -max
+        const signedVal = (f - 0.5) * 2 * rangeObj.max;
+        return {
+          valid: true,
+          mode: 'NULL',
+          scaleName: `Skala ±DCV (${rangeObj.scale === 'NULL25' ? '-25 s/d +25' : '-5 s/d +5'})`,
+          scaleMax: rangeObj.max,
+          scaleReading: signedVal,
+          multiplier: 1,
+          rawValue: signedVal,
+          naturalUnit: 'V',
+          siValue: signedVal
+        };
+      }
+
+      // Linear DCV / ACV / DCA
+      const vaMaxes = model.theme.vaMaxes; // [250,50,10] or [300,60,12]
+      let refScale = vaMaxes[0];
+      if (rangeObj.scale === 'VA50' || rangeObj.scale === 'VA60') refScale = vaMaxes[1];
+      if (rangeObj.scale === 'VA10' || rangeObj.scale === 'VA12' || rangeObj.scale === 'AC10' || rangeObj.scale === 'AC12') refScale = vaMaxes[2];
+
+      const scaleReading = f * refScale;
+      const measured = f * rangeObj.max;
+
+      const unitFactor = { V: 1, mV: 1e-3, A: 1, mA: 1e-3, uA: 1e-6 }[rangeObj.unit] || 1;
+      return {
+        valid: true,
+        mode: rangeObj.mode,
+        scaleName: (rangeObj.scale.startsWith('AC') ? `Skala Merah AC ${refScale}V` : `Skala V·A (0 – ${refScale})`),
+        scaleMax: refScale,
+        scaleReading,
+        multiplier: rangeObj.max / refScale,
+        rawValue: measured,
+        naturalUnit: rangeObj.unit,
+        siValue: measured * unitFactor
+      };
+    }
+
+    function formatSmart(num, unit) {
+      if (!isFinite(num)) return '∞';
+      if (unit === 'ohm') {
+        if (num >= 1e6) return `${(num / 1e6).toPrecision(3)} MΩ`;
+        if (num >= 1e3) return `${(num / 1e3).toPrecision(3)} kΩ`;
+        return `${Number(num.toPrecision(3))} Ω`;
+      }
+      const dispUnit = unit === 'uA' ? 'µA' : unit;
+      return `${Number(num.toPrecision(3))} ${dispUnit}`;
+    }
+
+    // =========================================================================
+    // SVG RENDERING
+    // =========================================================================
+    function polarToXY(cx, cy, r, degFromTop) {
+      const rad = (degFromTop - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function arcPath(cx, cy, r, degStart, degEnd) {
+      const p1 = polarToXY(cx, cy, r, degStart);
+      const p2 = polarToXY(cx, cy, r, degEnd);
+      const large = Math.abs(degEnd - degStart) > 180 ? 1 : 0;
+      return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+    }
+
+    function applyViewBox() {
+      const svg = document.getElementById('meterSvg');
+      const vw = BASE_W / viewZoom;
+      const vh = BASE_H / viewZoom;
+      // Allow panning at any zoom level, keeping meter visible inside frame
+      const maxPanX = (BASE_W - vw) / 2 + 120;
+      const maxPanY = (BASE_H - vh) / 2 + 140;
+      viewPanX = Math.max(-maxPanX, Math.min(maxPanX, viewPanX));
+      viewPanY = Math.max(-maxPanY, Math.min(maxPanY, viewPanY));
+
+      const vx = (BASE_W - vw) / 2 + viewPanX;
+      const vy = (BASE_H - vh) / 2 + viewPanY;
+      svg.setAttribute('viewBox', `${vx.toFixed(2)} ${vy.toFixed(2)} ${vw.toFixed(2)} ${vh.toFixed(2)}`);
+      document.getElementById('zoomBadge').textContent = `${viewZoom.toFixed(1)}×`;
+    }
+
+    function renderMeter() {
+      const model = MODELS[currentModelIndex];
+      const t = model.theme;
+      const g = getMeterGeom(model);
+      const svg = document.getElementById('meterSvg');
+
+      applyViewBox();
+
+      const parts = [];
+
+      // Defs for realistic plastic shading & glass reflection
+      parts.push(`
+        <defs>
+          <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${t.body}" />
+            <stop offset="100%" stop-color="${t.bodyEdge}" />
+          </linearGradient>
+          <linearGradient id="glassShine" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+            <stop offset="35%" stop-color="rgba(255,255,255,0.03)" />
+            <stop offset="100%" stop-color="rgba(0,0,0,0.04)" />
+          </linearGradient>
+          <radialGradient id="knobGrad" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#3a3f47" />
+            <stop offset="100%" stop-color="${t.knobBg}" />
+          </radialGradient>
+        </defs>
+      `);
+
+      // Outer Case Body
+      if (t.curvedTop) {
+        parts.push(`<path d="M 35 52 Q 230 14 425 52 L 425 572 Q 425 588 408 588 L 52 588 Q 35 588 35 572 Z" fill="url(#bodyGrad)" stroke="#475569" stroke-width="2" />`);
+      } else {
+        parts.push(`<rect x="28" y="24" width="404" height="564" rx="16" fill="url(#bodyGrad)" stroke="#475569" stroke-width="2" />`);
+      }
+
+      // Probe Storage Tray (for YX360TRF & SP-18D)
+      if (t.hasProbeTray) {
+        parts.push(`
+          <rect x="350" y="54" width="66" height="495" rx="6" fill="#0d0f12" stroke="#334155" stroke-width="1.5" />
+          <!-- Black probe -->
+          <rect x="358" y="90" width="16" height="395" rx="6" fill="#1e2227" stroke="#374151" stroke-width="1" />
+          <rect x="362" y="66" width="8" height="28" rx="3" fill="#4b5563" />
+          <!-- Red probe -->
+          <rect x="383" y="84" width="22" height="405" rx="8" fill="#dc2626" stroke="#991b1b" stroke-width="1" />
+          <rect x="388" y="58" width="12" height="30" rx="4" fill="#ef4444" />
+          <rect x="356" y="265" width="54" height="6" rx="2" fill="#b91c1c" />
+        `);
+      }
+
+      // Meter Window Frame
+      const winX = g.winX;
+      const winW = g.winW;
+      const winY = t.curvedTop ? 48 : 42;
+      const winH = 246;
+
+      parts.push(`<rect x="${winX - 6}" y="${winY - 6}" width="${winW + 12}" height="${winH + 12}" rx="10" fill="${t.bezel}" stroke="#4b5563" stroke-width="1.5" />`);
+      parts.push(`<rect x="${winX}" y="${winY}" width="${winW}" height="${winH}" rx="6" fill="${t.faceBg}" />`);
+
+      // Brand & Model Text on Faceplate
+      if (model.id === 'sp15d') {
+        parts.push(`<rect x="${winX}" y="${winY + 190}" width="${winW}" height="56" fill="#1e2227" />`);
+        parts.push(`<text x="${winX + winW / 2}" y="${winY + 210}" text-anchor="middle" fill="#ffffff" font-size="20" font-weight="900" letter-spacing="1.5">sunwa</text>`);
+        parts.push(`<text x="${winX + winW - 14}" y="${winY + 236}" text-anchor="end" fill="#cbd5e1" font-size="11" font-weight="700">SP-15D</text>`);
+      } else {
+        parts.push(`<text x="${winX + 14}" y="${winY + 206}" fill="${t.brandColor}" font-size="18" font-weight="900" letter-spacing="0.5">${model.brand}</text>`);
+        parts.push(`<text x="${winX + 14}" y="${winY + 222}" fill="#1e293b" font-size="11" font-weight="800">${model.name.replace(/^(Sanwa|Samwa)\s+/i, '')}</text>`);
+        parts.push(`<text x="${winX + 14}" y="${winY + 235}" fill="#475569" font-size="8.5" font-weight="600">${model.sensitivity}</text>`);
+      }
+
+      // Badges
+      if (model.id === 'yx360trelb') {
+        parts.push(`<circle cx="${winX + 20}" cy="${winY + 20}" r="5" fill="#ef4444" stroke="#991b1b" />`);
+        parts.push(`<text x="${winX + 30}" y="${winY + 23}" fill="#334155" font-size="7.5" font-weight="700">CONTINUITY</text>`);
+      }
+
+      // =====================================================================
+      // SCALES (OHM NON-LINEAR + MIRROR + V·A LINEAR + AC LOW + NULL)
+      // =====================================================================
+      const rOhm = t.hasTray ? 152 : 176;
+      const rMirror = rOhm - 15;
+      const rVA = rOhm - 31;
+
+      // 1. Non-linear Ohm Scale
+      parts.push(`<path d="${arcPath(g.cx, g.cy, rOhm, g.minDeg, g.maxDeg)}" fill="none" stroke="${t.ohmColor}" stroke-width="1.8" />`);
+      parts.push(`<text x="${polarToXY(g.cx, g.cy, rOhm - 2, g.minDeg - 3.5).x}" y="${polarToXY(g.cx, g.cy, rOhm - 2, g.minDeg - 3.5).y}" fill="${t.ohmColor}" font-size="9.5" font-weight="700">Ω</text>`);
+      parts.push(`<text x="${polarToXY(g.cx, g.cy, rOhm - 2, g.maxDeg + 3.5).x}" y="${polarToXY(g.cx, g.cy, rOhm - 2, g.maxDeg + 3.5).y}" fill="${t.ohmColor}" font-size="9.5" font-weight="700" text-anchor="end">Ω</text>`);
+
+      const Rc = t.ohmCenter;
+      t.ohmLabels.forEach(item => {
+        const f = item.v === Infinity ? 0 : Rc / (item.v + Rc);
+        const deg = g.minDeg + f * (g.maxDeg - g.minDeg);
+        const p1 = polarToXY(g.cx, g.cy, rOhm, deg);
+        const p2 = polarToXY(g.cx, g.cy, rOhm + 7, deg);
+        // Stagger crowded high-ohm labels (2k, 1k/1M, 500/500k) so there is zero text overlap
+        let lblOffset = 14;
+        if (item.v === 500) lblOffset = 15;
+        if (item.v === 1000) lblOffset = 22;
+        if (item.v === 2000) lblOffset = 28;
+        const pTxt = polarToXY(g.cx, g.cy, rOhm + lblOffset, deg);
+        parts.push(`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${t.ohmColor}" stroke-width="1.4" />`);
+        parts.push(`<text x="${pTxt.x.toFixed(1)}" y="${pTxt.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${t.ohmColor}" font-size="7.8" font-weight="700" transform="rotate(${deg.toFixed(1)}, ${pTxt.x.toFixed(1)}, ${pTxt.y.toFixed(1)})">${item.t}</text>`);
+      });
+
+      // Realistic minor Ohm ticks (matching Sanwa/Sunwa 20Ω center-scale graduations)
+      const ohmMidVals = [700, 300, 150, 70, 40, 25, 15, 7, 3, 1.5, 0.5];
+      const ohmFineVals = [1500, 400, 80, 60, 35, 18, 16, 14, 12, 9, 8, 6, 4, 2.5, 0.8, 0.6, 0.4, 0.2];
+      ohmMidVals.forEach(v => {
+        const f = Rc / (v + Rc);
+        const deg = g.minDeg + f * (g.maxDeg - g.minDeg);
+        const p1 = polarToXY(g.cx, g.cy, rOhm, deg);
+        const p2 = polarToXY(g.cx, g.cy, rOhm + 5, deg);
+        parts.push(`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${t.ohmColor}" stroke-width="1.0" />`);
+      });
+      ohmFineVals.forEach(v => {
+        const f = Rc / (v + Rc);
+        const deg = g.minDeg + f * (g.maxDeg - g.minDeg);
+        const p1 = polarToXY(g.cx, g.cy, rOhm, deg);
+        const p2 = polarToXY(g.cx, g.cy, rOhm + 3.2, deg);
+        parts.push(`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${t.ohmColor}" stroke-width="0.7" />`);
+      });
+
+      // 2. Anti-parallax Mirror Band
+      parts.push(`<path d="${arcPath(g.cx, g.cy, rMirror, g.minDeg, g.maxDeg)}" fill="none" stroke="${t.mirrorColor}" stroke-width="8" opacity="0.72" />`);
+
+      // 3. Linear V·A Scale (0-250/50/10 or 0-300/60/12)
+      parts.push(`<path d="${arcPath(g.cx, g.cy, rVA, g.minDeg, g.maxDeg)}" fill="none" stroke="${t.vaColor}" stroke-width="1.6" />`);
+      const vaMaxes = t.vaMaxes; // [250, 50, 10] or [300, 60, 12]
+      const totalTicks = vaMaxes[0] === 300 ? 60 : 50;
+      for (let i = 0; i <= totalTicks; i++) {
+        const f = i / totalTicks;
+        const deg = g.minDeg + f * (g.maxDeg - g.minDeg);
+        const isMajor = i % 10 === 0;
+        const isMid = i % 5 === 0;
+        const len = isMajor ? 7 : (isMid ? 4.8 : 2.8);
+        const p1 = polarToXY(g.cx, g.cy, rVA, deg);
+        const p2 = polarToXY(g.cx, g.cy, rVA - len, deg);
+        parts.push(`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${t.vaColor}" stroke-width="${isMajor ? 1.4 : (isMid ? 1.0 : 0.65)}" />`);
+
+        if (isMajor) {
+          const n1 = Math.round(f * vaMaxes[0]);
+          const n2 = Math.round(f * vaMaxes[1]);
+          const n3 = Math.round(f * vaMaxes[2]);
+          const pt1 = polarToXY(g.cx, g.cy, rVA - 13, deg);
+          const pt2 = polarToXY(g.cx, g.cy, rVA - 21.5, deg);
+          const pt3 = polarToXY(g.cx, g.cy, rVA - 30, deg);
+          parts.push(`<text x="${pt1.x.toFixed(1)}" y="${pt1.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${t.vaColor}" font-size="7.8" font-weight="700" transform="rotate(${deg.toFixed(1)}, ${pt1.x.toFixed(1)}, ${pt1.y.toFixed(1)})">${n1}</text>`);
+          parts.push(`<text x="${pt2.x.toFixed(1)}" y="${pt2.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${t.vaColor}" font-size="7.2" font-weight="600" transform="rotate(${deg.toFixed(1)}, ${pt2.x.toFixed(1)}, ${pt2.y.toFixed(1)})">${n2}</text>`);
+          if (model.id !== 'sp20') {
+            parts.push(`<text x="${pt3.x.toFixed(1)}" y="${pt3.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${t.vaColor}" font-size="6.8" font-weight="600" transform="rotate(${deg.toFixed(1)}, ${pt3.x.toFixed(1)}, ${pt3.y.toFixed(1)})">${n3}</text>`);
+          }
+        }
+      }
+
+      // 4. Red AC 10V / AC 12V Arc
+      const rACDraw = model.id === 'sp20' ? rVA - 33 : rVA - 41;
+      parts.push(`<path d="${arcPath(g.cx, g.cy, rACDraw, g.minDeg, g.maxDeg)}" fill="none" stroke="${t.acColor}" stroke-width="1.3" />`);
+      const acTicks = t.acLowRange === 12 ? 30 : 20;
+      const acMajorStep = t.acLowRange === 12 ? 5 : 4;
+      for (let i = 0; i <= acTicks; i++) {
+        const f = i / acTicks;
+        const deg = g.minDeg + f * (g.maxDeg - g.minDeg);
+        const isMajor = i % acMajorStep === 0;
+        const isMid = !isMajor && (acMajorStep === 4 && i % 2 === 0);
+        const p1 = polarToXY(g.cx, g.cy, rACDraw, deg);
+        const p2 = polarToXY(g.cx, g.cy, rACDraw - (isMajor ? 5 : (isMid ? 3.5 : 2.2)), deg);
+        parts.push(`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${t.acColor}" stroke-width="${isMajor ? 1.2 : 0.7}" />`);
+        if (isMajor) {
+          const val = Math.round(f * t.acLowRange);
+          const pt = polarToXY(g.cx, g.cy, rACDraw - 10, deg);
+          parts.push(`<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${t.acColor}" font-size="6.8" font-weight="700" transform="rotate(${deg.toFixed(1)}, ${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})">${val}</text>`);
+        }
+      }
+
+      // 5. NULL Center-Zero Scale (YX360TRF)
+      if (model.id === 'yx360trf') {
+        const rNull = rACDraw - 20;
+        parts.push(`<path d="${arcPath(g.cx, g.cy, rNull, g.minDeg, g.maxDeg)}" fill="none" stroke="#d97706" stroke-width="1.2" />`);
+        for (let i = 0; i <= 50; i++) {
+          const f = i / 50;
+          const deg = g.minDeg + f * (g.maxDeg - g.minDeg);
+          const isMajor = i % 10 === 0;
+          const isMid = i % 5 === 0;
+          const p1 = polarToXY(g.cx, g.cy, rNull, deg);
+          const p2 = polarToXY(g.cx, g.cy, rNull - (isMajor ? 4.5 : (isMid ? 3 : 1.8)), deg);
+          parts.push(`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="#d97706" stroke-width="${isMajor ? 1.1 : 0.6}" />`);
+        }
+        [-25, -15, -5, 0, 5, 15, 25].forEach(val => {
+          const f = (val + 25) / 50;
+          const deg = g.minDeg + f * (g.maxDeg - g.minDeg);
+          const pt = polarToXY(g.cx, g.cy, rNull - 10, deg);
+          parts.push(`<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#b45309" font-size="6.4" font-weight="700">${val > 0 ? '+' + val : val}</text>`);
+        });
+      }
+
+      // 6. 1.5V Battery Check Arc (SP-15D, SP-18D, SP20)
+      if (model.id === 'sp15d' || model.id === 'sp18d' || model.id === 'sp20') {
+        const rBatt = rACDraw - 20;
+        const bStart = 6;
+        const bEnd = 36;
+        parts.push(`<path d="${arcPath(g.cx, g.cy, rBatt, bStart, bEnd)}" fill="none" stroke="#334155" stroke-width="1.2" />`);
+        [
+          { d: 8, t: '1.0' },
+          { d: 21, t: '1.5' },
+          { d: 34, t: '2.0' }
+        ].forEach(b => {
+          const p1 = polarToXY(g.cx, g.cy, rBatt, b.d);
+          const p2 = polarToXY(g.cx, g.cy, rBatt - 4, b.d);
+          const pt = polarToXY(g.cx, g.cy, rBatt - 10, b.d);
+          parts.push(`<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="#334155" stroke-width="1.1" />`);
+          parts.push(`<text x="${pt.x.toFixed(1)}" y="${pt.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="#334155" font-size="6.5" font-weight="700">${b.t}</text>`);
+        });
+      }
+
+      // Needle (Jarum)
+      const needleDeg = g.minDeg + needleFraction * (g.maxDeg - g.minDeg);
+      const pTip = polarToXY(g.cx, g.cy, g.needleLen, needleDeg);
+      const pTail = polarToXY(g.cx, g.cy, -18, needleDeg);
+
+      parts.push(`
+        <g id="needleGroup">
+          <line x1="${pTail.x.toFixed(1)}" y1="${pTail.y.toFixed(1)}" x2="${pTip.x.toFixed(1)}" y2="${pTip.y.toFixed(1)}" stroke="rgba(0,0,0,0.22)" stroke-width="3" stroke-linecap="round" transform="translate(2,3)" style="pointer-events:none" />
+          <line x1="${pTail.x.toFixed(1)}" y1="${pTail.y.toFixed(1)}" x2="${pTip.x.toFixed(1)}" y2="${pTip.y.toFixed(1)}" stroke="#dc2626" stroke-width="1.8" stroke-linecap="round" />
+          <circle cx="${g.cx}" cy="${g.cy}" r="${g.rPivot}" fill="#27272a" stroke="#52525b" stroke-width="2" />
+          <line x1="${g.cx - 8}" y1="${g.cy}" x2="${g.cx + 8}" y2="${g.cy}" stroke="#09090b" stroke-width="2.5" />
+        </g>
+      `);
+
+      // Interactive invisible overlay over meter face for dragging needle
+      parts.push(`<rect id="needleHitArea" class="needle-hit-area" x="${winX}" y="${winY}" width="${winW}" height="${winH}" fill="transparent" />`);
+
+      // Glass glare overlay
+      parts.push(`<rect x="${winX}" y="${winY}" width="${winW}" height="${winH * 0.45}" rx="6" fill="url(#glassShine)" style="pointer-events:none" />`);
+
+      // =====================================================================
+      // LOWER PANEL: ROTARY SELECTOR KNOB & RANGE MARKINGS
+      // =====================================================================
+      const panelX = 44;
+      const panelY = 304;
+      const panelW = t.hasTray ? 292 : 372;
+      const panelH = 266;
+
+      parts.push(`<rect x="${panelX}" y="${panelY}" width="${panelW}" height="${panelH}" rx="10" fill="${t.dialBg}" stroke="#3f4652" stroke-width="1.5" />`);
+
+      // Dashed ring for YX-360TR E-L-B or colored ring for SP-15D
+      if (t.dashedRing) {
+        parts.push(`<circle cx="${g.dialCx}" cy="${g.dialCy}" r="${g.dialR - 14}" fill="none" stroke="#f8fafc" stroke-width="8" stroke-dasharray="6 11" opacity="0.85" />`);
+      }
+
+      // Range Labels & Clickable Hotspots around the dial
+      const nRanges = model.ranges.length;
+      const stepDeg = 360 / nRanges;
+      const activeKnobDeg = model.startAngleDeg + currentRangeIndex * stepDeg;
+
+      model.ranges.forEach((rng, idx) => {
+        const deg = model.startAngleDeg + idx * stepDeg;
+        const pTick1 = polarToXY(g.dialCx, g.dialCy, g.dialR - 26, deg);
+        const pTick2 = polarToXY(g.dialCx, g.dialCy, g.dialR - 16, deg);
+        const pText = polarToXY(g.dialCx, g.dialCy, g.dialR - 3, deg);
+        const isSelected = idx === currentRangeIndex;
+
+        parts.push(`<line x1="${pTick1.x.toFixed(1)}" y1="${pTick1.y.toFixed(1)}" x2="${pTick2.x.toFixed(1)}" y2="${pTick2.y.toFixed(1)}" stroke="${isSelected ? '#38bdf8' : rng.color}" stroke-width="${isSelected ? 3 : 1.5}" />`);
+
+        if (isSelected) {
+          parts.push(`<circle cx="${pText.x.toFixed(1)}" cy="${pText.y.toFixed(1)}" r="13" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.2" />`);
+        }
+
+        parts.push(`<text x="${pText.x.toFixed(1)}" y="${pText.y.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" fill="${isSelected ? '#ffffff' : rng.color}" font-size="${rng.label.length > 4 ? 8.5 : 10}" font-weight="${isSelected ? 800 : 700}" style="pointer-events:none">${rng.label}</text>`);
+
+        // Clickable hotspot
+        parts.push(`<circle class="dial-hotspot" data-idx="${idx}" cx="${pText.x.toFixed(1)}" cy="${pText.y.toFixed(1)}" r="15" fill="transparent" />`);
+      });
+
+      // Group Headers on Lower Panel
+      parts.push(`<text x="${panelX + 14}" y="${panelY + 26}" fill="#e2e8f0" font-size="13" font-weight="800">DCV</text>`);
+      parts.push(`<text x="${panelX + panelW - 14}" y="${panelY + 26}" text-anchor="end" fill="#ef4444" font-size="13" font-weight="800">ACV ~</text>`);
+      parts.push(`<text x="${panelX + 14}" y="${panelY + panelH - 14}" fill="${model.id === 'sp18d' ? '#4ade80' : '#94a3b8'}" font-size="12" font-weight="800">DCA</text>`);
+      parts.push(`<text x="${g.dialCx + 75}" y="${panelY + panelH - 14}" fill="${model.id === 'sp18d' ? '#60a5fa' : '#facc15'}" font-size="14" font-weight="800">Ω</text>`);
+
+      // Rotary Selector Knob
+      const knobR = g.dialR - 32;
+      parts.push(`
+        <g id="knobGroup" class="knob-group" transform="rotate(${activeKnobDeg}, ${g.dialCx}, ${g.dialCy})">
+          <circle cx="${g.dialCx}" cy="${g.dialCy}" r="${knobR}" fill="url(#knobGrad)" stroke="#475569" stroke-width="2" />
+          <rect x="${g.dialCx - 11}" y="${g.dialCy - knobR + 3}" width="22" height="${knobR * 2 - 6}" rx="6" fill="#272c35" stroke="#525b68" stroke-width="1.5" />
+          <polygon points="${g.dialCx},${g.dialCy - knobR + 6} ${g.dialCx - 5},${g.dialCy - knobR + 22} ${g.dialCx + 5},${g.dialCy - knobR + 22}" fill="${t.knobPointer}" />
+        </g>
+      `);
+
+      // 0Ω ADJ Knob
+      const z = t.zeroAdjPos;
+      parts.push(`
+        <g>
+          <circle cx="${z.x}" cy="${z.y}" r="22" fill="#181b20" stroke="#475569" stroke-width="2" />
+          <circle cx="${z.x}" cy="${z.y}" r="16" fill="#242930" stroke="#334155" stroke-width="1.5" stroke-dasharray="3 3" />
+          <text x="${z.x}" y="${z.y + 34}" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="700">0Ω ADJ</text>
+        </g>
+      `);
+
+      // Input Jacks (+ and - COM) if not in tray
+      if (!t.hasTray) {
+        const jx = model.id === 'yx360trelb' ? 388 : 395;
+        const jy1 = model.id === 'yx360trelb' ? 535 : 445;
+        const jy2 = model.id === 'yx360trelb' ? 535 : 515;
+        const jx2 = model.id === 'yx360trelb' ? 68 : jx;
+        parts.push(`
+          <circle cx="${jx}" cy="${jy1}" r="14" fill="#0f1115" stroke="#dc2626" stroke-width="3" />
+          <circle cx="${jx}" cy="${jy1}" r="6" fill="#000" />
+          <text x="${jx}" y="${jy1 - 20}" text-anchor="middle" fill="#ef4444" font-size="13" font-weight="900">+</text>
+
+          <circle cx="${jx2}" cy="${jy2}" r="14" fill="#0f1115" stroke="#475569" stroke-width="3" />
+          <circle cx="${jx2}" cy="${jy2}" r="6" fill="#000" />
+          <text x="${jx2}" y="${jy2 - 20}" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="900">−</text>
+        `);
+      }
+
+      svg.innerHTML = parts.join('\n');
+      attachSvgEvents(g, model);
+      updateInfoPanel();
+    }
+
+    // =========================================================================
+    // INTERACTION: NEEDLE DRAG, ZOOM & PAN, SELECTOR ROTATION
+    // =========================================================================
+    let isDraggingNeedle = false;
+    let isPanning = false;
+    let panMoved = false;
+    let panStartClient = { x: 0, y: 0 };
+    let panStartOffset = { x: 0, y: 0 };
+
+    function updateNeedleFromPointer(clientX, clientY, g) {
+      const svg = document.getElementById('meterSvg');
+      const rect = svg.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      const sx = vb.x + ((clientX - rect.left) / rect.width) * vb.width;
+      const sy = vb.y + ((clientY - rect.top) / rect.height) * vb.height;
+
+      const dx = sx - g.cx;
+      const dy = g.cy - sy; // up is positive
+      let deg = Math.atan2(dx, dy) * 180 / Math.PI;
+      deg = Math.max(g.minDeg, Math.min(g.maxDeg, deg));
+      needleFraction = (deg - g.minDeg) / (g.maxDeg - g.minDeg);
+      document.getElementById('needleSlider').value = Math.round(needleFraction * 1000);
+      renderMeter();
+    }
+
+    function attachSvgEvents(g, model) {
+      const hit = document.getElementById('needleHitArea');
+      if (hit) {
+        hit.addEventListener('pointerdown', (e) => {
+          // Right-click / middle-click or Pan mode -> pan instead of dragging needle
+          if (interactionMode === 'pan' || e.button === 2 || e.button === 1) return;
+          isDraggingNeedle = true;
+          hit.setPointerCapture(e.pointerId);
+          updateNeedleFromPointer(e.clientX, e.clientY, g);
+          hideFeedback();
+        });
+        hit.addEventListener('pointermove', (e) => {
+          if (!isDraggingNeedle) return;
+          updateNeedleFromPointer(e.clientX, e.clientY, g);
+        });
+        hit.addEventListener('pointerup', () => { isDraggingNeedle = false; });
+        hit.addEventListener('pointercancel', () => { isDraggingNeedle = false; });
+      }
+
+      // Click hotspots on dial (only if not dragged for pan)
+      document.querySelectorAll('.dial-hotspot').forEach(el => {
+        el.addEventListener('click', () => {
+          if (interactionMode === 'pan' || panMoved) return;
+          currentRangeIndex = Number(el.dataset.idx);
+          syncDefaultUnit();
+          hideFeedback();
+          renderMeter();
+        });
+      });
+
+      // Click knob to step clockwise (only if not dragged for pan)
+      const knob = document.getElementById('knobGroup');
+      if (knob) {
+        knob.addEventListener('click', () => {
+          if (interactionMode === 'pan' || panMoved) return;
+          rotateSelector(1);
+        });
+      }
+    }
+
+    // Pan, Wheel-Zoom & Two-Finger Pinch/Pan on #meterWrap
+    // - 2 fingers (smartphone): pinch to zoom in/out + drag 2 fingers to pan
+    // - 1 finger / mouse on lower body (outside #needleHitArea): drag to pan
+    (function setupZoomPan() {
+      const wrap = document.getElementById('meterWrap');
+      wrap.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      const activePointers = new Map();
+      let isPinching = false;
+      let pinchStartDist = 1;
+      let pinchStartZoom = 1;
+      let pinchPrevMid = { x: 0, y: 0 };
+
+      function getPinchMetrics() {
+        const pts = Array.from(activePointers.values());
+        const dx = pts[1].x - pts[0].x;
+        const dy = pts[1].y - pts[0].y;
+        return {
+          dist: Math.hypot(dx, dy) || 1,
+          midX: (pts[0].x + pts[1].x) / 2,
+          midY: (pts[0].y + pts[1].y) / 2
+        };
+      }
+
+      wrap.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+        viewZoom = Math.max(1.0, Math.min(4.0, viewZoom * factor));
+        if (viewZoom <= 1.02) {
+          viewZoom = 1.0;
+          viewPanX = 0;
+          viewPanY = 0;
+        }
+        applyViewBox();
+      }, { passive: false });
+
+      wrap.addEventListener('pointerdown', (e) => {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size >= 2) {
+          // Two-finger gesture: cancel single-finger needle drag & start pinch+pan
+          isDraggingNeedle = false;
+          isPanning = false;
+          isPinching = true;
+          const m = getPinchMetrics();
+          pinchStartDist = m.dist;
+          pinchStartZoom = viewZoom;
+          pinchPrevMid = { x: m.midX, y: m.midY };
+          return;
+        }
+
+        const onNeedleArea = e.target && e.target.id === 'needleHitArea';
+        const shouldPan = interactionMode === 'pan' || e.button === 2 || e.button === 1 || !onNeedleArea;
+        if (shouldPan) {
+          isPanning = true;
+          panMoved = false;
+          panStartClient = { x: e.clientX, y: e.clientY };
+          panStartOffset = { x: viewPanX, y: viewPanY };
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        }
+
+        if (isPinching && activePointers.size >= 2) {
+          const m = getPinchMetrics();
+          // 1. Pinch zoom
+          viewZoom = Math.max(1.0, Math.min(4.0, pinchStartZoom * (m.dist / pinchStartDist)));
+          if (viewZoom <= 1.02) {
+            viewZoom = 1.0;
+          }
+          // 2. Two-finger pan (left/right/up/down)
+          const svg = document.getElementById('meterSvg');
+          const rect = svg.getBoundingClientRect();
+          const vb = svg.viewBox.baseVal;
+          const scaleX = vb.width / rect.width;
+          const scaleY = vb.height / rect.height;
+          viewPanX -= (m.midX - pinchPrevMid.x) * scaleX;
+          viewPanY -= (m.midY - pinchPrevMid.y) * scaleY;
+          pinchPrevMid = { x: m.midX, y: m.midY };
+          applyViewBox();
+          return;
+        }
+
+        if (!isPanning) return;
+        const dxPx = e.clientX - panStartClient.x;
+        const dyPx = e.clientY - panStartClient.y;
+        if (Math.hypot(dxPx, dyPx) > 4) {
+          panMoved = true;
+        }
+        if (!panMoved) return;
+        const svg = document.getElementById('meterSvg');
+        const rect = svg.getBoundingClientRect();
+        const vb = svg.viewBox.baseVal;
+        const scaleX = vb.width / rect.width;
+        const scaleY = vb.height / rect.height;
+        viewPanX = panStartOffset.x - dxPx * scaleX;
+        viewPanY = panStartOffset.y - dyPx * scaleY;
+        applyViewBox();
+      });
+
+      function endPointer(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) {
+          isPinching = false;
+        }
+        if (activePointers.size === 0) {
+          isPanning = false;
+          setTimeout(() => { panMoved = false; }, 0);
+        }
+      }
+
+      window.addEventListener('pointerup', endPointer);
+      window.addEventListener('pointercancel', endPointer);
+    })();
+
+    function rotateSelector(delta) {
+      const model = MODELS[currentModelIndex];
+      const len = model.ranges.length;
+      currentRangeIndex = (currentRangeIndex + delta + len) % len;
+      syncDefaultUnit();
+      hideFeedback();
+      renderMeter();
+    }
+
+    function syncDefaultUnit() {
+      const rng = MODELS[currentModelIndex].ranges[currentRangeIndex];
+      const unitSelect = document.getElementById('userUnit');
+      if (rng.mode === 'OFF') return;
+      if (rng.mode === 'OHM') {
+        if (rng.mult >= 100000) unitSelect.value = 'Mohm';
+        else if (rng.mult >= 100) unitSelect.value = 'kohm';
+        else unitSelect.value = 'ohm';
+      } else {
+        unitSelect.value = rng.unit;
+      }
+    }
+
+    // =========================================================================
+    // UI & ANSWER VERIFICATION
+    // =========================================================================
+    function renderModelStrip() {
+      const strip = document.getElementById('modelStrip');
+      strip.innerHTML = MODELS.map((m, i) => `
+        <button class="model-card ${i === currentModelIndex ? 'active' : ''}" data-model="${i}">
+          <span class="m-badge">Model ${i + 1}</span>
+          <span class="m-name">${m.name}</span>
+          <span class="m-desc">${m.subtitle}</span>
+        </button>
+      `).join('');
+
+      strip.querySelectorAll('.model-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentModelIndex = Number(btn.dataset.model);
+          currentRangeIndex = MODELS[currentModelIndex].defaultIndex;
+          syncDefaultUnit();
+          hideFeedback();
+          renderModelStrip();
+          renderMeter();
+        });
+      });
+    }
+
+    function updateInfoPanel() {
+      const model = MODELS[currentModelIndex];
+      const rng = model.ranges[currentRangeIndex];
+      const meas = computeMeasurement(model, rng, needleFraction);
+
+      document.getElementById('infoModel').textContent = model.name;
+      document.getElementById('infoMode').textContent = rng.mode === 'OFF' ? 'OFF (Mati)' : rng.mode;
+
+      if (rng.mode === 'OFF') {
+        document.getElementById('infoRange').textContent = 'OFF';
+        document.getElementById('infoScaleGuide').textContent = 'Putar selektor ke DCV / ACV / DCA / Ω';
+      } else if (rng.mode === 'OHM') {
+        document.getElementById('infoRange').textContent = `Pengali ${rng.label}`;
+        document.getElementById('infoScaleGuide').textContent = meas.scaleName;
+      } else {
+        const u = rng.unit === 'uA' ? 'µA' : rng.unit;
+        document.getElementById('infoRange').textContent = `${rng.label} (${rng.max} ${u})`;
+        document.getElementById('infoScaleGuide').textContent = meas.scaleName;
+      }
+
+      document.getElementById('needlePctLabel').textContent = `${(needleFraction * 100).toFixed(1)}%`;
+    }
+
+    function hideFeedback() {
+      const box = document.getElementById('feedbackBox');
+      box.className = 'feedback-box';
+      box.innerHTML = '';
+    }
+
+    function parseUserInput(rawText, unitCode) {
+      const cleaned = rawText.trim().replace(/,/g, '.').replace(/\s+/g, '');
+      const val = parseFloat(cleaned);
+      if (isNaN(val)) return null;
+      const multMap = {
+        V: 1, mV: 1e-3,
+        A: 1, mA: 1e-3, uA: 1e-6,
+        ohm: 1, kohm: 1e3, Mohm: 1e6,
+        uF: 1e-6
+      };
+      return { val, unitCode, si: val * (multMap[unitCode] || 1) };
+    }
+
+    document.getElementById('answerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const model = MODELS[currentModelIndex];
+      const rng = model.ranges[currentRangeIndex];
+      const meas = computeMeasurement(model, rng, needleFraction);
+      const box = document.getElementById('feedbackBox');
+
+      if (!meas.valid) {
+        box.className = 'feedback-box err show';
+        box.innerHTML = '<strong>Selektor masih di posisi OFF!</strong> Silakan putar selektor ke salah satu batas ukur (DCV, ACV, DCA, atau Ω) terlebih dahulu.';
+        return;
+      }
+
+      const rawText = document.getElementById('userAnswer').value;
+      const unitCode = document.getElementById('userUnit').value;
+      const parsed = parseUserInput(rawText, unitCode);
+
+      if (!parsed) {
+        box.className = 'feedback-box err show';
+        box.innerHTML = '<strong>Format angka tidak valid.</strong> Masukkan angka hasil pembacaan Anda (contoh: <code>25</code> atau <code>12.5</code>).';
+        return;
+      }
+
+      // Check unit family compatibility
+      const fam = (u) => {
+        if (u === 'V' || u === 'mV') return 'VOLT';
+        if (u === 'A' || u === 'mA' || u === 'uA') return 'AMP';
+        if (u === 'ohm' || u === 'kohm' || u === 'Mohm') return 'OHM';
+        return 'OTHER';
+      };
+
+      const expectedFam = fam(meas.naturalUnit);
+      if (fam(unitCode) !== expectedFam) {
+        box.className = 'feedback-box err show';
+        box.innerHTML = `<strong>Satuan tidak sesuai!</strong> Anda memilih satuan <code>${unitCode}</code>, padahal mode aktif adalah <strong>${rng.mode}</strong>. Silakan perbaiki satuan dan ulangi lagi.`;
+        return;
+      }
+
+      // Analog reading tolerance:
+      // Linear: max(2.5% of full scale SI, 3.5% of value)
+      // Ohm: 6% of reading (since non-linear scale has visual reading variance)
+      let isCorrect = false;
+      const diff = Math.abs(parsed.si - meas.siValue);
+      if (meas.mode === 'OHM') {
+        isCorrect = diff <= Math.max(0.06 * meas.siValue, 0.2 * rng.mult);
+      } else if (meas.mode === 'NULL') {
+        const fullSi = rng.max;
+        isCorrect = diff <= Math.max(0.03 * fullSi, 0.03 * Math.abs(meas.siValue));
+      } else {
+        const unitFactor = { V: 1, mV: 1e-3, A: 1, mA: 1e-3, uA: 1e-6 }[rng.unit] || 1;
+        const fullSi = rng.max * unitFactor;
+        isCorrect = diff <= Math.max(0.025 * fullSi, 0.03 * Math.abs(meas.siValue));
+      }
+
+      if (isCorrect) {
+        scoreOk++;
+        scoreStreak++;
+        document.getElementById('scoreOk').textContent = scoreOk;
+        document.getElementById('scoreStreak').textContent = scoreStreak;
+
+        const exactStr = formatSmart(meas.rawValue, meas.naturalUnit);
+        let detailHtml = '';
+        if (meas.mode === 'OHM') {
+          detailHtml = `
+            <div>• Angka pada skala Ω: <strong>${Number(meas.scaleReading.toPrecision(3))}</strong></div>
+            <div>• Faktor pengali selektor: <strong>${rng.label}</strong> (×${rng.mult.toLocaleString('id-ID')})</div>
+            <div>• Hasil perhitungan simulator: <strong>${exactStr}</strong></div>
+          `;
+        } else if (meas.mode === 'NULL') {
+          detailHtml = `
+            <div>• Posisi skala center-zero: <strong>${meas.scaleReading.toFixed(2)} V</strong></div>
+            <div>• Hasil perhitungan simulator: <strong>${exactStr}</strong></div>
+          `;
+        } else {
+          detailHtml = `
+            <div>• Pembacaan pada ${meas.scaleName}: <strong>${meas.scaleReading.toFixed(2)}</strong> (dari maks ${meas.scaleMax})</div>
+            <div>• Batas ukur selektor: <strong>${rng.max} ${rng.unit === 'uA' ? 'µA' : rng.unit}</strong></div>
+            <div>• Hasil perhitungan simulator: <strong>${exactStr}</strong></div>
+          `;
+        }
+
+        box.className = 'feedback-box ok show';
+        box.innerHTML = `
+          <strong>✓ Jawaban Benar!</strong> Pembacaan Anda sesuai dengan perhitungan simulator.
+          <div class="breakdown">${detailHtml}</div>
+        `;
+      } else {
+        scoreErr++;
+        scoreStreak = 0;
+        document.getElementById('scoreErr').textContent = scoreErr;
+        document.getElementById('scoreStreak').textContent = scoreStreak;
+
+        box.className = 'feedback-box err show';
+        box.innerHTML = `
+          <strong>✗ Jawaban Salah, silakan ulangi lagi!</strong><br/>
+          Periksa kembali posisi jarum pada <em>${meas.scaleName}</em>, batas ukur/pengali selektor, dan satuan yang dipilih.
+        `;
+      }
+    });
+
+    document.getElementById('btnHint').addEventListener('click', () => {
+      const model = MODELS[currentModelIndex];
+      const rng = model.ranges[currentRangeIndex];
+      const meas = computeMeasurement(model, rng, needleFraction);
+      const box = document.getElementById('feedbackBox');
+      if (!meas.valid) {
+        box.className = 'feedback-box info show';
+        box.innerHTML = 'Putar selektor keluar dari posisi <strong>OFF</strong> terlebih dahulu.';
+        return;
+      }
+      box.className = 'feedback-box info show';
+      if (rng.mode === 'OHM') {
+        box.innerHTML = `💡 <strong>Petunjuk:</strong> Baca angka pada <strong>skala Ω paling atas</strong> (ingat, 0 ada di kanan dan ∞ di kiri, titik tengah bernilai 20), lalu kalikan dengan pengali <strong>${rng.label}</strong>.`;
+      } else {
+        box.innerHTML = `💡 <strong>Petunjuk:</strong> Baca angka jarum pada <strong>${meas.scaleName}</strong>, lalu gunakan rumus: <code>(Angka Jarum ÷ ${meas.scaleMax}) × ${rng.max} ${rng.unit === 'uA' ? 'µA' : rng.unit}</code>.`;
+      }
+    });
+
+    // Controls
+    document.getElementById('btnPrevRange').addEventListener('click', () => rotateSelector(-1));
+    document.getElementById('btnNextRange').addEventListener('click', () => rotateSelector(1));
+
+    document.getElementById('needleSlider').addEventListener('input', (e) => {
+      needleFraction = Number(e.target.value) / 1000;
+      hideFeedback();
+      renderMeter();
+    });
+
+    // Zoom & Pan Button Controls
+    function setInteractionMode(mode) {
+      interactionMode = mode;
+      const wrap = document.getElementById('meterWrap');
+      wrap.classList.toggle('pan-mode', mode === 'pan');
+      document.getElementById('btnModeNeedle').classList.toggle('active-mode', mode === 'needle');
+      document.getElementById('btnModePan').classList.toggle('active-mode', mode === 'pan');
+    }
+
+    document.getElementById('btnModeNeedle').addEventListener('click', () => setInteractionMode('needle'));
+    document.getElementById('btnModePan').addEventListener('click', () => setInteractionMode('pan'));
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      viewZoom = Math.min(4.0, viewZoom * 1.25);
+      applyViewBox();
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      viewZoom = Math.max(1.0, viewZoom / 1.25);
+      if (viewZoom <= 1.02) { viewZoom = 1.0; viewPanX = 0; viewPanY = 0; }
+      applyViewBox();
+    });
+    document.getElementById('btnZoomScale').addEventListener('click', () => {
+      const g = getMeterGeom(MODELS[currentModelIndex]);
+      viewZoom = 1.9;
+      viewPanX = g.cx - BASE_W / 2;
+      viewPanY = -135;
+      applyViewBox();
+    });
+    document.getElementById('btnZoomReset').addEventListener('click', () => {
+      viewZoom = 1.0;
+      viewPanX = 0;
+      viewPanY = 0;
+      applyViewBox();
+    });
+
+    const PAN_STEP = 28;
+    document.getElementById('btnPanLeft').addEventListener('click', () => { viewPanX -= PAN_STEP / viewZoom; applyViewBox(); });
+    document.getElementById('btnPanRight').addEventListener('click', () => { viewPanX += PAN_STEP / viewZoom; applyViewBox(); });
+    document.getElementById('btnPanUp').addEventListener('click', () => { viewPanY -= PAN_STEP / viewZoom; applyViewBox(); });
+    document.getElementById('btnPanDown').addEventListener('click', () => { viewPanY += PAN_STEP / viewZoom; applyViewBox(); });
+
+    document.getElementById('btnRandom').addEventListener('click', () => {
+      const model = MODELS[currentModelIndex];
+      const validIndices = model.ranges
+        .map((r, i) => (r.mode !== 'OFF' ? i : -1))
+        .filter(i => i !== -1);
+      currentRangeIndex = validIndices[Math.floor(Math.random() * validIndices.length)];
+      // Pick clean readable fraction (between 12% and 88%)
+      needleFraction = 0.12 + Math.random() * 0.76;
+      document.getElementById('needleSlider').value = Math.round(needleFraction * 1000);
+      document.getElementById('userAnswer').value = '';
+      syncDefaultUnit();
+      hideFeedback();
+      renderMeter();
+    });
+
+    // Init
+    renderModelStrip();
+    syncDefaultUnit();
+    renderMeter();
+  </script>
+</body>
+</html>
